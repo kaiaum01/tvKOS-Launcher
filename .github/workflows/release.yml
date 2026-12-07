@@ -1,14 +1,15 @@
-name: Release & OTA Repasse (v0.0.1+)
+name: Auto Build & Publish APK Release (v0.0.1+)
 
 on:
   push:
+    branches: [main, master]
     tags:
       - 'v*.*.*'
   workflow_dispatch:
     inputs:
       bump:
-        description: 'Incremento de versão (inicia em 0.0.1 se não houver tag)'
-        required: true
+        description: 'Incremento de versão (inicia em v0.0.1 automaticamente)'
+        required: false
         default: 'patch'
         type: choice
         options:
@@ -23,7 +24,7 @@ on:
         type: string
       channel:
         description: 'Canal de distribuição OTA'
-        required: true
+        required: false
         default: 'stable'
         type: choice
         options:
@@ -31,28 +32,23 @@ on:
           - beta
           - canary
       changelog:
-        description: 'Notas da release (changelog exibido na TV)'
+        description: 'Notas da release (opcional — gerado automaticamente pelos commits)'
         required: false
         default: ''
-        type: string
-      mandatory:
-        description: 'Atualização obrigatória'
-        required: false
-        default: false
-        type: boolean
-      rollout_percent:
-        description: 'Percentual de rollout (10-100)'
-        required: false
-        default: '100'
         type: string
 
 permissions:
   contents: write
 
+concurrency:
+  group: apk-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build-and-release:
-    name: Build APK, Publish GitHub Release & Repasse OTA
+    name: Build Signed APK & Publish GitHub Release
     runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip release]') }}
 
     steps:
       - name: Checkout repository
@@ -60,7 +56,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Resolve version (starting at v0.0.1)
+      - name: Resolve version automatically (starting at v0.0.1)
         id: ver
         shell: bash
         env:
@@ -69,6 +65,8 @@ jobs:
           INPUT_CHANNEL: ${{ inputs.channel || 'stable' }}
         run: |
           set -euo pipefail
+          git fetch --tags --force || true
+
           if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
             TAG="${GITHUB_REF_NAME}"
             VERSION="${TAG#v}"
@@ -106,7 +104,7 @@ jobs:
             fi
           fi
 
-          # Compute strictly increasing Android versionCode (0.0.1 -> 1, 0.0.2 -> 2, etc.)
+          # Strictly increasing Android versionCode (0.0.1 -> 1, 0.0.2 -> 2, etc.)
           CLEAN="${VERSION%%-*}"
           IFS='.' read -r MAJ MIN PAT <<< "$CLEAN"
           VERSION_CODE=$(( ${MAJ:-0} * 10000 + ${MIN:-0} * 100 + ${PAT:-1} ))
@@ -121,22 +119,7 @@ jobs:
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
           echo "prerelease=${PRERELEASE}" >> "$GITHUB_OUTPUT"
-          echo "Resolved release: ${TAG} (versionCode=${VERSION_CODE}, prerelease=${PRERELEASE})"
-
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Verify & Build Web Platform
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install --no-audit --no-fund
-          fi
-          npm run lint
-          npm run build
+          echo "Auto-resolved APK release: ${TAG} (versionCode=${VERSION_CODE}, repo=${GITHUB_REPOSITORY})"
 
       - name: Setup JDK 17
         uses: actions/setup-java@v4
@@ -186,21 +169,28 @@ jobs:
           set -o pipefail
           "${SDKMANAGER}" --sdk_root="${SDK}" "build-tools;34.0.0" "platforms;android-34"
 
-      - name: Decode Release Keystore (if configured)
+      - name: Restore consistent APK signing keystore (keeps OTA signatures compatible)
+        uses: actions/cache@v4
+        with:
+          path: debug.keystore
+          key: apk-signing-keystore-v1
+
+      - name: Decode Release Keystore (optional)
         shell: bash
         env:
           KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
         run: |
           if [[ -z "${KEYSTORE_B64:-}" ]]; then
-            echo "RELEASE_KEYSTORE_B64 not configured; build.sh will sign with the debug key."
+            echo "Using persistent cached keystore for consistent OTA signatures."
             exit 0
           fi
           printf '%s' "$KEYSTORE_B64" | base64 --decode > release.keystore
           echo "RELEASE_KEYSTORE=${PWD}/release.keystore" >> "$GITHUB_ENV"
 
-      - name: Build & Sign tvOS Launcher APK
+      - name: Build & Sign tvOS Launcher APK (with Saimo IPTV + Auto OTA)
         id: apk
         env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
           TAG: ${{ steps.ver.outputs.tag }}
           VERSION_NAME: ${{ steps.ver.outputs.version }}
           VERSION_CODE: ${{ steps.ver.outputs.version_code }}
@@ -217,12 +207,13 @@ jobs:
           echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
           echo "size=${SIZE}" >> "$GITHUB_OUTPUT"
 
-      - name: Build Changelog Notes
+      - name: Generate Changelog Notes
         id: notes
         shell: bash
         env:
           CUSTOM_NOTES: ${{ inputs.changelog }}
           CURRENT_TAG: ${{ steps.ver.outputs.tag }}
+          SHA256: ${{ steps.apk.outputs.sha256 }}
         run: |
           if [[ -n "${CUSTOM_NOTES:-}" ]]; then
             BODY="$CUSTOM_NOTES"
@@ -233,77 +224,29 @@ jobs:
             else
               LOG=$(git log -n 15 --pretty=format:"- %s (%h)" --no-merges || true)
             fi
-            BODY="${LOG:-"- Release inicial v0.0.1 com Saimo IPTV (canais-saimo & filmes-saimo), EPG e atualizações OTA."}"
+            BODY="${LOG:-"- Release automática ${CURRENT_TAG} com Saimo TV (Canais ao Vivo), Saimo Filmes (VOD) e atualizações OTA nativas via GitHub."}"
           fi
           {
             echo "body<<EOF_CHANGELOG"
+            echo "### tvOS Launcher ${CURRENT_TAG} · Saimo IPTV (APK Android TV)"
+            echo ""
             echo "$BODY"
+            echo ""
+            echo "**APK:** \`tvos-home.apk\` · **SHA-256:** \`${SHA256}\`"
             echo "EOF_CHANGELOG"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Publish GitHub Release
+      - name: Publish GitHub Release with APK
         id: gh_release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           name: "tvOS Launcher ${{ steps.ver.outputs.tag }} · Saimo IPTV"
           body: ${{ steps.notes.outputs.body }}
           prerelease: ${{ steps.ver.outputs.prerelease == 'true' }}
+          make_latest: ${{ steps.ver.outputs.prerelease == 'false' && 'true' || 'false' }}
           files: |
             build/tvos-home.apk
             build/tvos-launcher-saimo-${{ steps.ver.outputs.tag }}.apk
             build/SHA256SUMS.txt
-
-      - name: Repasse Automático para a Plataforma OTA
-        shell: bash
-        env:
-          WEBHOOK_URL: ${{ secrets.PLATFORM_WEBHOOK_URL }}
-          WEBHOOK_SECRET: ${{ secrets.RELEASE_WEBHOOK_SECRET }}
-          REL_VERSION: ${{ steps.ver.outputs.version }}
-          REL_CODE: ${{ steps.ver.outputs.version_code }}
-          REL_CHANNEL: ${{ inputs.channel || 'stable' }}
-          REL_TITLE: "tvOS Launcher ${{ steps.ver.outputs.tag }} · Saimo IPTV"
-          REL_CHANGELOG: ${{ steps.notes.outputs.body }}
-          REL_FILE: "tvos-launcher-saimo-${{ steps.ver.outputs.tag }}.apk"
-          REL_SIZE: ${{ steps.apk.outputs.size }}
-          REL_SHA256: ${{ steps.apk.outputs.sha256 }}
-          REL_MANDATORY: ${{ inputs.mandatory || false }}
-          REL_ROLLOUT: ${{ inputs.rollout_percent || '100' }}
-          REL_DOWNLOAD_URL: "https://github.com/${{ github.repository }}/releases/download/${{ steps.ver.outputs.tag }}/tvos-home.apk"
-          REL_HTML_URL: ${{ steps.gh_release.outputs.url }}
-        run: |
-          if [[ -z "${WEBHOOK_URL:-}" ]]; then
-            echo "PLATFORM_WEBHOOK_URL not configured; skipping OTA webhook repasse."
-            exit 0
-          fi
-          node -e '
-            const payload = {
-              version: process.env.REL_VERSION,
-              versionCode: Number(process.env.REL_CODE || 1),
-              channel: process.env.REL_CHANNEL || "stable",
-              status: "published",
-              title: process.env.REL_TITLE,
-              changelog: process.env.REL_CHANGELOG,
-              downloadUrl: process.env.REL_DOWNLOAD_URL,
-              fileName: process.env.REL_FILE,
-              fileSize: Number(process.env.REL_SIZE || 0),
-              sha256: process.env.REL_SHA256,
-              mandatory: process.env.REL_MANDATORY === "true",
-              rolloutPercent: Number(process.env.REL_ROLLOUT || 100),
-              source: "github-actions",
-              githubReleaseUrl: process.env.REL_HTML_URL,
-              author: "GitHub Actions",
-            };
-            fetch(process.env.WEBHOOK_URL, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                ...(process.env.WEBHOOK_SECRET ? { "X-Release-Secret": process.env.WEBHOOK_SECRET } : {}),
-              },
-              body: JSON.stringify(payload),
-            }).then(async (r) => {
-              const txt = await r.text();
-              console.log("Webhook status:", r.status, txt);
-              if (!r.ok) process.exit(1);
-            });
-          '

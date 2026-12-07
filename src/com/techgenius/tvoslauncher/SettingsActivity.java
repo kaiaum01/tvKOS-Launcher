@@ -2061,7 +2061,7 @@ public class SettingsActivity extends Activity {
                 },
                 null);
 
-        infoNote(I18n.resourceString(SettingsActivity.this, R.string.text_checks_github_releases_techgenius1_tvos));
+        infoNote("Atualizações automáticas via GitHub Releases (" + AppUpdater.GITHUB_REPO + ")");
 
         if (!checkingLatestRelease) {
             checkingLatestRelease = true;

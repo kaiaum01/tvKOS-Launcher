@@ -31,14 +31,17 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Checks GitHub Releases (https://api.github.com/repos/techgenius1/tvOS-Launcher/releases/latest)
- * and downloads/installs the latest APK either automatically or manually from Settings -> Updates.
+ * Checks GitHub Releases for the embedded repository (injected automatically at build time
+ * via GitHub Actions GITHUB_REPOSITORY) and downloads/installs the latest APK.
  */
 public final class AppUpdater {
+    public static final String GITHUB_REPO = BuildRepoConfig.GITHUB_REPO;
     public static final String GITHUB_API_LATEST =
-            "https://api.github.com/repos/techgenius1/tvOS-Launcher/releases/latest";
+            "https://api.github.com/repos/" + GITHUB_REPO + "/releases/latest";
+    public static final String GITHUB_API_RELEASES =
+            "https://api.github.com/repos/" + GITHUB_REPO + "/releases?per_page=10";
     public static final String GITHUB_FALLBACK_APK =
-            "https://github.com/techgenius1/tvOS-Launcher/releases/latest/download/tvos-home.apk";
+            "https://github.com/" + GITHUB_REPO + "/releases/latest/download/tvos-home.apk";
 
     private static final String PREF_NAME = "updates";
     private static final String KEY_AUTO_UPDATE = "auto_update";
@@ -80,7 +83,7 @@ public final class AppUpdater {
     }
 
     public static String getCurrentVersion(Context c) {
-        if (c == null) return "2.3.0";
+        if (c == null) return BuildRepoConfig.VERSION_NAME;
         try {
             PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
             if (pi != null && pi.versionName != null && !pi.versionName.isEmpty()) {
@@ -88,7 +91,7 @@ public final class AppUpdater {
             }
         } catch (Throwable ignored) {
         }
-        return "2.3.0";
+        return BuildRepoConfig.VERSION_NAME;
     }
 
     public static String getCachedLatestVersion(Context c) {
@@ -166,18 +169,51 @@ public final class AppUpdater {
                 conn.setRequestProperty("User-Agent", "tvOS-Launcher-Updater");
 
                 int code = conn.getResponseCode();
-                if (code != 200) {
+                JSONObject json = null;
+                if (code == 200) {
+                    StringBuilder sb = new StringBuilder();
+                    try (BufferedReader br = new BufferedReader(
+                            new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = br.readLine()) != null) {
+                            sb.append(line).append('\n');
+                        }
+                    }
+                    json = new JSONObject(sb.toString());
+                } else if (code == 404) {
+                    conn.disconnect();
+                    conn = (HttpURLConnection) new URL(GITHUB_API_RELEASES).openConnection();
+                    conn.setRequestMethod("GET");
+                    conn.setConnectTimeout(10000);
+                    conn.setReadTimeout(10000);
+                    conn.setRequestProperty("Accept", "application/vnd.github+json");
+                    conn.setRequestProperty("User-Agent", "tvOS-Launcher-Updater");
+                    int listCode = conn.getResponseCode();
+                    if (listCode != 200) {
+                        throw new Exception("HTTP " + listCode);
+                    }
+                    StringBuilder sb = new StringBuilder();
+                    try (BufferedReader br = new BufferedReader(
+                            new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = br.readLine()) != null) {
+                            sb.append(line).append('\n');
+                        }
+                    }
+                    JSONArray list = new JSONArray(sb.toString());
+                    for (int i = 0; i < list.length(); i++) {
+                        JSONObject item = list.optJSONObject(i);
+                        if (item != null && !item.optBoolean("draft", false)) {
+                            json = item;
+                            break;
+                        }
+                    }
+                    if (json == null) {
+                        throw new Exception("No published releases yet");
+                    }
+                } else {
                     throw new Exception("HTTP " + code);
                 }
-                StringBuilder sb = new StringBuilder();
-                try (BufferedReader br = new BufferedReader(
-                        new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = br.readLine()) != null) {
-                        sb.append(line).append('\n');
-                    }
-                }
-                JSONObject json = new JSONObject(sb.toString());
                 String tag = json.optString("tag_name", "").trim();
                 if (tag.isEmpty()) {
                     tag = json.optString("name", "").trim();

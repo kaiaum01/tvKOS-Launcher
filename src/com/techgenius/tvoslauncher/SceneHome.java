@@ -3128,6 +3128,12 @@ final class SceneHome {
             c.drawBitmap(g, (s - g.getWidth()) / 2f, (s - g.getHeight()) / 2f, null);
             return out;
         }
+        if (MainActivity.SAIMO_TV_KEY.equals(a.key)) {
+            return SaimoIptvIcon.squareChannels(s);
+        }
+        if (MainActivity.SAIMO_FILMES_KEY.equals(a.key)) {
+            return SaimoIptvIcon.squareMovies(s);
+        }
         if (MainActivity.PRESENT_KEY.equals(a.key)) {
             p.setShader(new LinearGradient(0, 0, 0, s, 0xFF5682FF, 0xFF2B50CC, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, s, s, p);

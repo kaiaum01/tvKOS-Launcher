@@ -79,6 +79,8 @@ public class MainActivity extends Activity {
     static final String PRESENT_KEY = "special:present";
     static final String INPUTS_KEY = "special:inputs";
     static final String FOLDER_KEY = "special:folder";
+    static final String SAIMO_TV_KEY = "special:saimo_tv";
+    static final String SAIMO_FILMES_KEY = "special:saimo_filmes";
     static final String PREF_ORDER = "order";
     static final String PREF_HIDDEN = "hidden";
     static final String PREF_OTHER = "other_apps";
@@ -4014,6 +4016,7 @@ public class MainActivity extends Activity {
         addResolved(pm, Intent.CATEGORY_LEANBACK_LAUNCHER, pkgs, true, scenesLook);
         addResolved(pm, Intent.CATEGORY_LAUNCHER, pkgs, false, scenesLook);
         if (!pkgs.contains(TV_SETTINGS)) addSettingsEntry(pm);
+        addSaimoEntries();
         if (com.techgenius.tvoslauncher.present.Presenter.enabled(this)) addPresentEntry();
         inputs = Inputs.list(this);
         if (Inputs.showCard(this) && (!inputs.isEmpty() || ControlPanelOverlay.hasCustomAction(this, ControlPanelOverlay.ACTION_INPUTS))) {
@@ -4091,6 +4094,8 @@ public class MainActivity extends Activity {
     }
 
     int priority(AppEntry e) {
+        if (SAIMO_TV_KEY.equals(e.key)) return -3;
+        if (SAIMO_FILMES_KEY.equals(e.key)) return -2;
         if (INPUTS_KEY.equals(e.key)) return -1;
         if (isSettings(e)) return 2000;
         if (PRESENT_KEY.equals(e.key)) return 1999;
@@ -4141,6 +4146,41 @@ public class MainActivity extends Activity {
         e.banner = new BitmapDrawable(getResources(), b);
         e.icon = e.banner;
         all.put(e.key, e);
+    }
+
+    /** Native Saimo IPTV tiles (Canais ao Vivo & Filmes/Séries) built directly into the APK. */
+    void addSaimoEntries() {
+        AppEntry tv = new AppEntry();
+        tv.key = SAIMO_TV_KEY;
+        tv.pkg = "dev.pages.saimo.canais";
+        tv.defaultLabel = "Saimo TV";
+        tv.label = getCustomAppName(this, tv.key, tv.pkg, tv.defaultLabel);
+        tv.system = true;
+        tv.color = 0xFF0EA5E9;
+        tv.launch = new Intent(this, SaimoIptvActivity.class)
+                .putExtra(SaimoIptvActivity.EXTRA_MODE, SaimoIptvActivity.MODE_CHANNELS)
+                .putExtra(SaimoIptvActivity.EXTRA_URL, BuildRepoConfig.SAIMO_CHANNELS_URL)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Bitmap tvBanner = SaimoIptvIcon.bannerChannels(360, 216);
+        tv.banner = new BitmapDrawable(getResources(), tvBanner);
+        tv.icon = new BitmapDrawable(getResources(), SaimoIptvIcon.squareChannels(192));
+        all.put(tv.key, tv);
+
+        AppEntry movies = new AppEntry();
+        movies.key = SAIMO_FILMES_KEY;
+        movies.pkg = "dev.pages.saimo.filmes";
+        movies.defaultLabel = "Saimo Filmes";
+        movies.label = getCustomAppName(this, movies.key, movies.pkg, movies.defaultLabel);
+        movies.system = true;
+        movies.color = 0xFFE11D48;
+        movies.launch = new Intent(this, SaimoIptvActivity.class)
+                .putExtra(SaimoIptvActivity.EXTRA_MODE, SaimoIptvActivity.MODE_MOVIES)
+                .putExtra(SaimoIptvActivity.EXTRA_URL, BuildRepoConfig.SAIMO_MOVIES_URL)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Bitmap moviesBanner = SaimoIptvIcon.bannerMovies(360, 216);
+        movies.banner = new BitmapDrawable(getResources(), moviesBanner);
+        movies.icon = new BitmapDrawable(getResources(), SaimoIptvIcon.squareMovies(192));
+        all.put(movies.key, movies);
     }
 
     void addResolved(PackageManager pm, String category, Set<String> pkgs, boolean leanback, boolean scenesLook) {

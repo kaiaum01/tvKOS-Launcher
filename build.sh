@@ -34,6 +34,33 @@ done > build/aapt2_keep.cfg
     --collapse-resource-names --shorten-resource-paths \
     --resources-config-path build/aapt2_keep.cfg build/linked.apk
 
+# Auto-detect GitHub repository (owner/repo) for native OTA updates inside the APK
+DETECTED_REPO="${GITHUB_REPOSITORY:-}"
+if [ -z "$DETECTED_REPO" ] && command -v git >/dev/null 2>&1; then
+    ORIGIN_URL="$(git remote get-url origin 2>/dev/null || true)"
+    DETECTED_REPO="$(printf '%s' "$ORIGIN_URL" | sed -E 's#^(https?://github\.com/|git@github\.com:)##; s#\.git$##; s#/$##')"
+fi
+if ! printf '%s' "$DETECTED_REPO" | grep -qE '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$'; then
+    DETECTED_REPO="tvKOS-Launcher/tvKOS-Launcher"
+fi
+BUILD_VER_NAME="${VERSION_NAME:-0.0.1}"
+BUILD_VER_CODE="${VERSION_CODE:-1}"
+
+mkdir -p build/gen/com/techgenius/tvoslauncher
+cat > build/gen/com/techgenius/tvoslauncher/BuildRepoConfig.java <<EOF
+package com.techgenius.tvoslauncher;
+
+public final class BuildRepoConfig {
+    private BuildRepoConfig() {}
+    public static final String GITHUB_REPO = "${DETECTED_REPO}";
+    public static final String VERSION_NAME = "${BUILD_VER_NAME}";
+    public static final int VERSION_CODE = ${BUILD_VER_CODE};
+    public static final String SAIMO_CHANNELS_URL = "https://canais-saimo.pages.dev/";
+    public static final String SAIMO_MOVIES_URL = "https://filmes-saimo.pages.dev/";
+}
+EOF
+echo "Embedded OTA repo in APK: ${DETECTED_REPO} (v${BUILD_VER_NAME}, code ${BUILD_VER_CODE})"
+
 javac -encoding UTF-8 --release 11 -classpath "$JAR" \
     -d build/classes $(find src build/gen -name '*.java')
 "$BT/d8" --release --min-api 23 --lib "$JAR" --output build/dex $(find build/classes -name '*.class')

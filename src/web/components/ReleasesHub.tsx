@@ -606,48 +606,73 @@ export const ReleasesHub: React.FC<ReleasesHubProps> = ({
                   </div>
                 </form>
 
-                {/* GitHub Repo + Secrets + Webhook Side Panel */}
+                {/* Automatic GitHub APK Publishing Side Panel */}
                 <div className="lg:col-span-5 space-y-5">
-                  <section className="rounded-2xl border border-white/12 bg-white/[0.04] p-5 space-y-4">
+                  <section className="rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.06] p-5 space-y-3">
                     <div className="flex items-center gap-2">
-                      <GitBranch className="h-4 w-4 text-sky-400" />
+                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
                       <h3 className="font-display text-base font-semibold text-white">
-                        Repositório &amp; Sincronização
+                        APK 100% Automático no GitHub
                       </h3>
                     </div>
 
-                    <div className="space-y-3">
-                      <label className="block">
-                        <span className="text-xs text-white/60">Repositório GitHub (usuario/repo)</span>
-                        <input
-                          type="text"
-                          value={ghRepo}
-                          onChange={(e) => setGhRepo(e.target.value)}
-                          placeholder="seu-usuario/tvos-launcher-saimo"
-                          className="mt-1 w-full rounded-xl border border-white/15 bg-black/35 px-3 py-2 font-mono-tabular text-xs text-white placeholder:text-white/30 focus:border-sky-400 focus:outline-none"
-                        />
-                      </label>
-                      <div className="grid grid-cols-2 gap-3">
-                        <label className="block">
-                          <span className="text-xs text-white/60">Branch</span>
-                          <input
-                            type="text"
-                            value={ghBranch}
-                            onChange={(e) => setGhBranch(e.target.value)}
-                            className="mt-1 w-full rounded-xl border border-white/15 bg-black/35 px-3 py-2 font-mono-tabular text-xs text-white"
-                          />
-                        </label>
-                        <label className="block">
-                          <span className="text-xs text-white/60">Workflow</span>
-                          <input
-                            type="text"
-                            value={ghWorkflow}
-                            onChange={(e) => setGhWorkflow(e.target.value)}
-                            className="mt-1 w-full rounded-xl border border-white/15 bg-black/35 px-3 py-2 font-mono-tabular text-xs text-white"
-                          />
-                        </label>
+                    <p className="text-xs leading-relaxed text-white/75">
+                      Cada push na branch <span className="font-mono-tabular text-white">main</span> compila automaticamente o{' '}
+                      <span className="font-mono-tabular text-emerald-300">tvos-home.apk</span> com{' '}
+                      <span className="text-white font-medium">Saimo TV</span>,{' '}
+                      <span className="text-white font-medium">Saimo Filmes</span> e{' '}
+                      <span className="text-white font-medium">Auto-Update OTA</span> embutidos, incrementa a versão a partir da{' '}
+                      <span className="font-mono-tabular text-emerald-300">v0.0.1</span> e publica direto no GitHub Releases — sem precisar configurar secrets, tokens ou webhooks.
+                    </p>
+
+                    <div className="rounded-xl border border-white/10 bg-black/35 p-3 text-[11px] text-white/70 space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span>Canais ao Vivo no APK</span>
+                        <span className="font-mono-tabular text-sky-300">canais-saimo.pages.dev</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span>Filmes &amp; Séries no APK</span>
+                        <span className="font-mono-tabular text-rose-300">filmes-saimo.pages.dev</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span>OTA nativo no Android TV</span>
+                        <span className="font-mono-tabular text-emerald-300">Auto (GITHUB_REPOSITORY)</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span>Assinatura consistente</span>
+                        <span className="font-mono-tabular text-emerald-300">Cache automático (v0.0.1+)</span>
                       </div>
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowYaml((s) => !s)}
+                      className="text-xs font-semibold text-sky-300 hover:text-white"
+                    >
+                      {showYaml
+                        ? 'Ocultar .github/workflows/release.yml'
+                        : 'Ver workflow automático (.github/workflows/release.yml)'}
+                    </button>
+                  </section>
+
+                  <section className="rounded-2xl border border-white/12 bg-white/[0.04] p-5 space-y-3">
+                    <div className="flex items-center gap-2">
+                      <GitBranch className="h-4 w-4 text-sky-400" />
+                      <h3 className="font-display text-sm font-semibold text-white">
+                        Espelhar Releases do GitHub no Painel (Opcional)
+                      </h3>
+                    </div>
+
+                    <label className="block">
+                      <span className="text-xs text-white/60">Repositório público (usuario/repo)</span>
+                      <input
+                        type="text"
+                        value={ghRepo}
+                        onChange={(e) => setGhRepo(e.target.value)}
+                        placeholder="seu-usuario/tvKOS-Launcher"
+                        className="mt-1 w-full rounded-xl border border-white/15 bg-black/35 px-3 py-2 font-mono-tabular text-xs text-white placeholder:text-white/30 focus:border-sky-400 focus:outline-none"
+                      />
+                    </label>
 
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <button
@@ -656,7 +681,7 @@ export const ReleasesHub: React.FC<ReleasesHubProps> = ({
                         onClick={handleSaveGitHubConfig}
                         className="rounded-xl border border-white/15 bg-white/8 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/15"
                       >
-                        Salvar Repo
+                        Salvar
                       </button>
                       <button
                         type="button"
@@ -669,88 +694,9 @@ export const ReleasesHub: React.FC<ReleasesHubProps> = ({
                       </button>
                     </div>
 
-                    <div className="border-t border-white/10 pt-3 text-xs text-white/55 space-y-1">
-                      <div>
-                        Token no servidor (<span className="font-mono-tabular">GITHUB_TOKEN</span>):{' '}
-                        <span className={ghConfig.tokenConfigured ? 'text-emerald-400 font-semibold' : 'text-amber-300'}>
-                          {ghConfig.tokenConfigured ? 'Configurado (disparo remoto ativo)' : 'Opcional (use tag git ou defina no .env)'}
-                        </span>
-                      </div>
-                      {ghConfig.lastStatus && (
-                        <div className="text-white/75">{ghConfig.lastStatus}</div>
-                      )}
-                    </div>
-                  </section>
-
-                  {/* Webhook & Tag Commands */}
-                  <section className="rounded-2xl border border-white/12 bg-white/[0.04] p-5 space-y-3">
-                    <div className="flex items-center gap-2">
-                      <Terminal className="h-4 w-4 text-emerald-400" />
-                      <h3 className="font-display text-sm font-semibold text-white">
-                        Webhook de Repasse &amp; Tag Inicial v0.0.1
-                      </h3>
-                    </div>
-
-                    <div>
-                      <div className="text-[11px] text-white/55">
-                        Secret <span className="font-mono-tabular text-white">PLATFORM_WEBHOOK_URL</span> no GitHub Actions:
-                      </div>
-                      <div className="mt-1 flex items-center justify-between gap-2 rounded-xl border border-white/12 bg-black/40 px-3 py-2">
-                        <code className="truncate font-mono-tabular text-[11px] text-emerald-300">
-                          {webhookEndpoint}
-                        </code>
-                        <button
-                          type="button"
-                          onClick={() => copyText(webhookEndpoint, 'webhook')}
-                          className="shrink-0 text-white/70 hover:text-white"
-                          title="Copiar Webhook URL"
-                        >
-                          {copiedId === 'webhook' ? (
-                            <Check className="h-3.5 w-3.5 text-emerald-400" />
-                          ) : (
-                            <Copy className="h-3.5 w-3.5" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="text-[11px] text-white/55">
-                        Ou dispare por tag Git direto no terminal:
-                      </div>
-                      <div className="mt-1 flex items-center justify-between gap-2 rounded-xl border border-white/12 bg-black/40 px-3 py-2">
-                        <code className="truncate font-mono-tabular text-[11px] text-sky-300">
-                          git tag v{resolvedDispatchVersion} &amp;&amp; git push origin v{resolvedDispatchVersion}
-                        </code>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            copyText(
-                              `git tag v${resolvedDispatchVersion} && git push origin v${resolvedDispatchVersion}`,
-                              'gittag',
-                            )
-                          }
-                          className="shrink-0 text-white/70 hover:text-white"
-                          title="Copiar comando git tag"
-                        >
-                          {copiedId === 'gittag' ? (
-                            <Check className="h-3.5 w-3.5 text-emerald-400" />
-                          ) : (
-                            <Copy className="h-3.5 w-3.5" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowYaml((s) => !s)}
-                      className="text-xs font-semibold text-sky-300 hover:text-white"
-                    >
-                      {showYaml
-                        ? 'Ocultar .github/workflows/release.yml'
-                        : 'Ver workflow criado (.github/workflows/release.yml)'}
-                    </button>
+                    {ghConfig.lastStatus && (
+                      <div className="text-[11px] text-white/65">{ghConfig.lastStatus}</div>
+                    )}
                   </section>
                 </div>
               </div>
