@@ -1,0 +1,5 @@
+{
+  "name": "tvOS Launcher — Saimo IPTV & Releases",
+  "description": "tvOS 26 & macOS-inspired TV launcher with layered Night Scenes, Liquid Glass Dock, native Saimo IPTV (Live TV, EPG, Thumbnails, VOD, HLS Player), Presentation Mode, and an integrated Releases & OTA Updates platform.",
+  "requestFramePermissions": []
+}

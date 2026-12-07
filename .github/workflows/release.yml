@@ -1,0 +1,250 @@
+name: Release & OTA Repasse (v0.0.1+)
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Incremento de versão (inicia em 0.0.1 se não houver tag)'
+        required: true
+        default: 'patch'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+          - custom
+      custom_version:
+        description: 'Versão customizada (ex: 0.0.1) — usada apenas se bump=custom'
+        required: false
+        default: '0.0.1'
+        type: string
+      channel:
+        description: 'Canal de distribuição OTA'
+        required: true
+        default: 'stable'
+        type: choice
+        options:
+          - stable
+          - beta
+          - canary
+      changelog:
+        description: 'Notas da release (changelog exibido na TV)'
+        required: false
+        default: ''
+        type: string
+      mandatory:
+        description: 'Atualização obrigatória'
+        required: false
+        default: false
+        type: boolean
+      rollout_percent:
+        description: 'Percentual de rollout (10-100)'
+        required: false
+        default: '100'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build APK, Publish GitHub Release & Repasse OTA
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version (starting at v0.0.1)
+        id: ver
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+            VERSION="${TAG#v}"
+          else
+            BUMP="${{ inputs.bump || 'patch' }}"
+            CUSTOM="${{ inputs.custom_version || '0.0.1' }}"
+            LATEST_TAG=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1 || true)
+
+            if [[ "$BUMP" == "custom" ]]; then
+              VERSION="${CUSTOM#v}"
+            elif [[ -z "$LATEST_TAG" ]]; then
+              VERSION="0.0.1"
+            else
+              BASE="${LATEST_TAG#v}"
+              IFS='.' read -r MAJOR MINOR PATCH <<< "${BASE%%-*}"
+              MAJOR=${MAJOR:-0}
+              MINOR=${MINOR:-0}
+              PATCH=${PATCH:-0}
+              if [[ "$BUMP" == "major" ]]; then
+                MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0
+              elif [[ "$BUMP" == "minor" ]]; then
+                MINOR=$((MINOR + 1)); PATCH=0
+              else
+                PATCH=$((PATCH + 1))
+              fi
+              VERSION="${MAJOR}.${MINOR}.${PATCH}"
+            fi
+
+            CHANNEL="${{ inputs.channel || 'stable' }}"
+            if [[ "$CHANNEL" != "stable" && "$VERSION" != *-* ]]; then
+              TAG="v${VERSION}-${CHANNEL}.${GITHUB_RUN_NUMBER}"
+              VERSION="${VERSION}-${CHANNEL}.${GITHUB_RUN_NUMBER}"
+            else
+              TAG="v${VERSION}"
+            fi
+          fi
+
+          # Compute strictly increasing Android versionCode (0.0.1 -> 1, 0.0.2 -> 2, etc.)
+          CLEAN="${VERSION%%-*}"
+          IFS='.' read -r MAJ MIN PAT <<< "$CLEAN"
+          VERSION_CODE=$(( ${MAJ:-0} * 10000 + ${MIN:-0} * 100 + ${PAT:-1} ))
+          if (( VERSION_CODE < 1 )); then VERSION_CODE=1; fi
+
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release: ${TAG} (versionCode=${VERSION_CODE})"
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Verify & Build Web Platform
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK (build-tools 34.0.0 & android-34)
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "build-tools;34.0.0" "platforms;android-34"
+
+      - name: Decode Release Keystore (if configured)
+        if: ${{ secrets.RELEASE_KEYSTORE_B64 != '' }}
+        shell: bash
+        run: |
+          echo "${{ secrets.RELEASE_KEYSTORE_B64 }}" | base64 --decode > release.keystore
+          echo "RELEASE_KEYSTORE=${PWD}/release.keystore" >> "$GITHUB_ENV"
+
+      - name: Build & Sign tvOS Launcher APK
+        env:
+          VERSION_NAME: ${{ steps.ver.outputs.version }}
+          VERSION_CODE: ${{ steps.ver.outputs.version_code }}
+          RELEASE_KEYSTORE_PASS: ${{ secrets.RELEASE_KEYSTORE_PASS }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+        run: |
+          chmod +x ./build.sh
+          ./build.sh
+          cp build/tvos-home.apk "build/tvos-launcher-saimo-${{ steps.ver.outputs.tag }}.apk"
+          SHA256=$(sha256sum build/tvos-home.apk | awk '{print $1}')
+          SIZE=$(stat -c%s build/tvos-home.apk)
+          echo "${SHA256}  tvos-home.apk" > build/SHA256SUMS.txt
+          echo "${SHA256}  tvos-launcher-saimo-${{ steps.ver.outputs.tag }}.apk" >> build/SHA256SUMS.txt
+          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
+          echo "size=${SIZE}" >> "$GITHUB_OUTPUT"
+        id: apk
+
+      - name: Build Changelog Notes
+        id: notes
+        shell: bash
+        run: |
+          CUSTOM_NOTES="${{ inputs.changelog }}"
+          if [[ -n "$CUSTOM_NOTES" ]]; then
+            BODY="$CUSTOM_NOTES"
+          else
+            PREV_TAG=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -v "^${{ steps.ver.outputs.tag }}$" | head -n 1 || true)
+            if [[ -n "$PREV_TAG" ]]; then
+              LOG=$(git log "${PREV_TAG}..HEAD" --pretty=format:"- %s (%h)" --no-merges | head -n 25 || true)
+            else
+              LOG=$(git log -n 15 --pretty=format:"- %s (%h)" --no-merges || true)
+            fi
+            BODY="${LOG:-"- Release inicial v0.0.1 com Saimo IPTV (canais-saimo & filmes-saimo), EPG e atualizações OTA."}"
+          fi
+          {
+            echo "body<<EOF_CHANGELOG"
+            echo "$BODY"
+            echo "EOF_CHANGELOG"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        id: gh_release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: "tvOS Launcher ${{ steps.ver.outputs.tag }} · Saimo IPTV"
+          body: ${{ steps.notes.outputs.body }}
+          prerelease: ${{ (inputs.channel || 'stable') != 'stable' }}
+          files: |
+            build/tvos-home.apk
+            build/tvos-launcher-saimo-${{ steps.ver.outputs.tag }}.apk
+            build/SHA256SUMS.txt
+
+      - name: Repasse Automático para a Plataforma OTA
+        if: ${{ secrets.PLATFORM_WEBHOOK_URL != '' }}
+        env:
+          WEBHOOK_URL: ${{ secrets.PLATFORM_WEBHOOK_URL }}
+          WEBHOOK_SECRET: ${{ secrets.RELEASE_WEBHOOK_SECRET }}
+          REL_VERSION: ${{ steps.ver.outputs.version }}
+          REL_CODE: ${{ steps.ver.outputs.version_code }}
+          REL_CHANNEL: ${{ inputs.channel || 'stable' }}
+          REL_TITLE: "tvOS Launcher ${{ steps.ver.outputs.tag }} · Saimo IPTV"
+          REL_CHANGELOG: ${{ steps.notes.outputs.body }}
+          REL_FILE: "tvos-launcher-saimo-${{ steps.ver.outputs.tag }}.apk"
+          REL_SIZE: ${{ steps.apk.outputs.size }}
+          REL_SHA256: ${{ steps.apk.outputs.sha256 }}
+          REL_MANDATORY: ${{ inputs.mandatory || false }}
+          REL_ROLLOUT: ${{ inputs.rollout_percent || '100' }}
+          REL_DOWNLOAD_URL: "https://github.com/${{ github.repository }}/releases/download/${{ steps.ver.outputs.tag }}/tvos-home.apk"
+          REL_HTML_URL: ${{ steps.gh_release.outputs.url }}
+        run: |
+          node -e '
+            const payload = {
+              version: process.env.REL_VERSION,
+              versionCode: Number(process.env.REL_CODE || 1),
+              channel: process.env.REL_CHANNEL || "stable",
+              status: "published",
+              title: process.env.REL_TITLE,
+              changelog: process.env.REL_CHANGELOG,
+              downloadUrl: process.env.REL_DOWNLOAD_URL,
+              fileName: process.env.REL_FILE,
+              fileSize: Number(process.env.REL_SIZE || 0),
+              sha256: process.env.REL_SHA256,
+              mandatory: process.env.REL_MANDATORY === "true",
+              rolloutPercent: Number(process.env.REL_ROLLOUT || 100),
+              source: "github-actions",
+              githubReleaseUrl: process.env.REL_HTML_URL,
+              author: "GitHub Actions",
+            };
+            fetch(process.env.WEBHOOK_URL, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                ...(process.env.WEBHOOK_SECRET ? { "X-Release-Secret": process.env.WEBHOOK_SECRET } : {}),
+              },
+              body: JSON.stringify(payload),
+            }).then(async (r) => {
+              const txt = await r.text();
+              console.log("Webhook status:", r.status, txt);
+              if (!r.ok) process.exit(1);
+            });
+          '
