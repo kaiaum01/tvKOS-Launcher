@@ -67,6 +67,7 @@
         android:banner="@drawable/banner"
         android:theme="@style/HomeTheme"
         android:requestLegacyExternalStorage="true"
+        android:usesCleartextTraffic="true"
         android:allowBackup="false">
 
         <activity
@@ -179,8 +180,16 @@
             android:windowSoftInputMode="adjustNothing"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout|uiMode|density" />
         <activity
-            android:name=".SaimoIptvActivity"
+            android:name=".IptvHubActivity"
             android:exported="true"
+            android:launchMode="singleTop"
+            android:hardwareAccelerated="true"
+            android:screenOrientation="landscape"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout|uiMode|density" />
+        <activity
+            android:name=".TvPlayerActivity"
+            android:exported="false"
             android:launchMode="singleTop"
             android:hardwareAccelerated="true"
             android:screenOrientation="landscape"

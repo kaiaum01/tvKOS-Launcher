@@ -59,7 +59,7 @@ export const CLASSIC_WALLPAPERS = [
 export const DEFAULT_LAUNCHER_APPS: LauncherAppItem[] = [
   {
     id: 'saimo-tv',
-    name: 'Saimo TV',
+    name: 'TV ao Vivo',
     logo: '',
     category: 'native',
     action: 'iptv-live',
@@ -67,11 +67,11 @@ export const DEFAULT_LAUNCHER_APPS: LauncherAppItem[] = [
   },
   {
     id: 'saimo-filmes',
-    name: 'Saimo Filmes',
+    name: 'Filmes & Séries',
     logo: '',
     category: 'native',
     action: 'iptv-vod',
-    accent: 'from-amber-500 to-orange-700',
+    accent: 'from-rose-500 to-violet-700',
   },
   {
     id: 'releases-hub',

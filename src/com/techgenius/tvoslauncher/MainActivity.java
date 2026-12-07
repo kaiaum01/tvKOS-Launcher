@@ -79,8 +79,8 @@ public class MainActivity extends Activity {
     static final String PRESENT_KEY = "special:present";
     static final String INPUTS_KEY = "special:inputs";
     static final String FOLDER_KEY = "special:folder";
-    static final String SAIMO_TV_KEY = "special:saimo_tv";
-    static final String SAIMO_FILMES_KEY = "special:saimo_filmes";
+    static final String LIVE_TV_KEY = "special:live_tv";
+    static final String VOD_CINEMA_KEY = "special:vod_cinema";
     static final String PREF_ORDER = "order";
     static final String PREF_HIDDEN = "hidden";
     static final String PREF_OTHER = "other_apps";
@@ -4016,7 +4016,7 @@ public class MainActivity extends Activity {
         addResolved(pm, Intent.CATEGORY_LEANBACK_LAUNCHER, pkgs, true, scenesLook);
         addResolved(pm, Intent.CATEGORY_LAUNCHER, pkgs, false, scenesLook);
         if (!pkgs.contains(TV_SETTINGS)) addSettingsEntry(pm);
-        addSaimoEntries();
+        addMediaHubEntries();
         if (com.techgenius.tvoslauncher.present.Presenter.enabled(this)) addPresentEntry();
         inputs = Inputs.list(this);
         if (Inputs.showCard(this) && (!inputs.isEmpty() || ControlPanelOverlay.hasCustomAction(this, ControlPanelOverlay.ACTION_INPUTS))) {
@@ -4094,8 +4094,8 @@ public class MainActivity extends Activity {
     }
 
     int priority(AppEntry e) {
-        if (SAIMO_TV_KEY.equals(e.key)) return -3;
-        if (SAIMO_FILMES_KEY.equals(e.key)) return -2;
+        if (LIVE_TV_KEY.equals(e.key)) return -3;
+        if (VOD_CINEMA_KEY.equals(e.key)) return -2;
         if (INPUTS_KEY.equals(e.key)) return -1;
         if (isSettings(e)) return 2000;
         if (PRESENT_KEY.equals(e.key)) return 1999;
@@ -4148,38 +4148,36 @@ public class MainActivity extends Activity {
         all.put(e.key, e);
     }
 
-    /** Native Saimo IPTV tiles (Canais ao Vivo & Filmes/Séries) built directly into the APK. */
-    void addSaimoEntries() {
+    /** Native Live TV and Cinema VOD tiles built directly into the Android TV APK. */
+    void addMediaHubEntries() {
         AppEntry tv = new AppEntry();
-        tv.key = SAIMO_TV_KEY;
-        tv.pkg = "dev.pages.saimo.canais";
-        tv.defaultLabel = "Saimo TV";
+        tv.key = LIVE_TV_KEY;
+        tv.pkg = "tvos.native.livetv";
+        tv.defaultLabel = "TV ao Vivo";
         tv.label = getCustomAppName(this, tv.key, tv.pkg, tv.defaultLabel);
         tv.system = true;
         tv.color = 0xFF0EA5E9;
-        tv.launch = new Intent(this, SaimoIptvActivity.class)
-                .putExtra(SaimoIptvActivity.EXTRA_MODE, SaimoIptvActivity.MODE_CHANNELS)
-                .putExtra(SaimoIptvActivity.EXTRA_URL, BuildRepoConfig.SAIMO_CHANNELS_URL)
+        tv.launch = new Intent(this, IptvHubActivity.class)
+                .putExtra(IptvHubActivity.EXTRA_MODE, IptvHubActivity.MODE_LIVE)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        Bitmap tvBanner = SaimoIptvIcon.bannerChannels(360, 216);
+        Bitmap tvBanner = IptvIcons.bannerLiveTv(360, 216);
         tv.banner = new BitmapDrawable(getResources(), tvBanner);
-        tv.icon = new BitmapDrawable(getResources(), SaimoIptvIcon.squareChannels(192));
+        tv.icon = new BitmapDrawable(getResources(), IptvIcons.squareLiveTv(192));
         all.put(tv.key, tv);
 
         AppEntry movies = new AppEntry();
-        movies.key = SAIMO_FILMES_KEY;
-        movies.pkg = "dev.pages.saimo.filmes";
-        movies.defaultLabel = "Saimo Filmes";
+        movies.key = VOD_CINEMA_KEY;
+        movies.pkg = "tvos.native.cinema";
+        movies.defaultLabel = "Filmes & Séries";
         movies.label = getCustomAppName(this, movies.key, movies.pkg, movies.defaultLabel);
         movies.system = true;
         movies.color = 0xFFE11D48;
-        movies.launch = new Intent(this, SaimoIptvActivity.class)
-                .putExtra(SaimoIptvActivity.EXTRA_MODE, SaimoIptvActivity.MODE_MOVIES)
-                .putExtra(SaimoIptvActivity.EXTRA_URL, BuildRepoConfig.SAIMO_MOVIES_URL)
+        movies.launch = new Intent(this, IptvHubActivity.class)
+                .putExtra(IptvHubActivity.EXTRA_MODE, IptvHubActivity.MODE_VOD)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        Bitmap moviesBanner = SaimoIptvIcon.bannerMovies(360, 216);
+        Bitmap moviesBanner = IptvIcons.bannerVod(360, 216);
         movies.banner = new BitmapDrawable(getResources(), moviesBanner);
-        movies.icon = new BitmapDrawable(getResources(), SaimoIptvIcon.squareMovies(192));
+        movies.icon = new BitmapDrawable(getResources(), IptvIcons.squareVod(192));
         all.put(movies.key, movies);
     }
 

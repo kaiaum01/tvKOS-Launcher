@@ -164,7 +164,7 @@ export const IptvHub: React.FC<IptvHubProps> = ({
         body: JSON.stringify({ channelsPortalUrl, moviesPortalUrl, m3uUrl, epgUrl }),
       });
       const data = await r.json();
-      setSyncNotice(data.summary || 'Fontes Saimo sincronizadas.');
+      setSyncNotice(data.summary || 'Fontes de TV e VOD sincronizadas.');
       await onRefreshCatalog();
     } catch {
       setSyncNotice('Erro ao sincronizar fontes. Verifique as URLs informadas.');
@@ -188,7 +188,7 @@ export const IptvHub: React.FC<IptvHubProps> = ({
         setSyncNotice(data.error || 'Erro ao importar M3U.');
       } else {
         setM3uPaste('');
-        setSyncNotice(`${data.imported} canais importados com sucesso para o Saimo TV.`);
+        setSyncNotice(`${data.imported} canais importados com sucesso para a TV ao Vivo.`);
         await onRefreshCatalog();
       }
     } finally {
@@ -213,7 +213,7 @@ export const IptvHub: React.FC<IptvHubProps> = ({
       setNewChName('');
       setNewChStream('');
       setNewChThumb('');
-      setSyncNotice('Canal adicionado ao Saimo TV.');
+      setSyncNotice('Canal adicionado à TV ao Vivo.');
       await onRefreshCatalog();
     }
   };
@@ -234,7 +234,7 @@ export const IptvHub: React.FC<IptvHubProps> = ({
     if (r.ok) {
       setNewVodTitle('');
       setNewVodStream('');
-      setSyncNotice('Título adicionado ao catálogo Saimo Filmes.');
+      setSyncNotice('Título adicionado ao catálogo de Filmes & Séries.');
       await onRefreshCatalog();
     }
   };
@@ -253,7 +253,7 @@ export const IptvHub: React.FC<IptvHubProps> = ({
             <Tv className="h-5 w-5" />
           </div>
           <span className="font-display text-lg font-bold tracking-tight whitespace-nowrap shrink-0">
-            Saimo IPTV
+            TV &amp; Cinema
           </span>
         </div>
 
@@ -262,7 +262,7 @@ export const IptvHub: React.FC<IptvHubProps> = ({
             { id: 'live' as const, label: 'TV ao Vivo', icon: Tv },
             { id: 'epg' as const, label: 'Guia EPG', icon: CalendarClock },
             { id: 'vod' as const, label: 'Filmes & Séries', icon: Clapperboard },
-            { id: 'sources' as const, label: 'Fontes Saimo', icon: Globe },
+            { id: 'sources' as const, label: 'Fontes IPTV', icon: Globe },
           ].map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
@@ -362,7 +362,7 @@ export const IptvHub: React.FC<IptvHubProps> = ({
                   className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-xs font-semibold text-white/85 transition hover:bg-white/15"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
-                  Portal canais-saimo
+                  Portal de Canais
                 </button>
               </div>
             </aside>
@@ -372,7 +372,7 @@ export const IptvHub: React.FC<IptvHubProps> = ({
               <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h1 className="font-display text-2xl font-bold tracking-tight text-white">
-                    {selectedGroup === 'Todos' ? 'TV ao Vivo · Saimo Canais' : selectedGroup}
+                    {selectedGroup === 'Todos' ? 'TV ao Vivo' : selectedGroup}
                   </h1>
                   <p className="mt-0.5 text-xs text-white/60">
                     {filteredChannels.length} canais disponíveis · Miniaturas ao vivo e grade EPG sincronizada
@@ -700,7 +700,7 @@ export const IptvHub: React.FC<IptvHubProps> = ({
 
                 <div className="absolute inset-y-0 left-0 flex max-w-2xl flex-col justify-end p-8 md:p-10">
                   <div className="flex items-center gap-2 text-xs font-medium text-amber-300">
-                    <span>Destaque Saimo Filmes</span>
+                    <span>Destaque Filmes &amp; Séries</span>
                     <span aria-hidden="true">·</span>
                     <span>{featuredVod.genre}</span>
                     <span aria-hidden="true">·</span>
@@ -738,7 +738,7 @@ export const IptvHub: React.FC<IptvHubProps> = ({
                       className="flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-medium text-white backdrop-blur-md transition hover:bg-white/20"
                     >
                       <ExternalLink className="h-4 w-4" />
-                      Portal filmes-saimo
+                      Portal VOD &amp; Séries
                     </button>
                   </div>
                 </div>
@@ -975,7 +975,7 @@ export const IptvHub: React.FC<IptvHubProps> = ({
                 </div>
                 <iframe
                   src={activePortalFrame === 'canais' ? channelsPortalUrl : moviesPortalUrl}
-                  title="Portal Web Saimo"
+                  title="Portal Web"
                   className="flex-1 w-full border-0"
                   allow="autoplay; fullscreen; encrypted-media"
                   allowFullScreen
@@ -986,10 +986,10 @@ export const IptvHub: React.FC<IptvHubProps> = ({
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <h1 className="font-display text-2xl font-bold text-white">
-                      Fontes Saimo IPTV &amp; Integração Nativa
+                      Fontes IPTV &amp; Integração Nativa
                     </h1>
                     <p className="mt-1 text-sm text-white/65">
-                      Configure os endpoints do Saimo Canais, Saimo Filmes, listas M3U/M3U8 e guia XMLTV EPG.
+                      Configure os endpoints de TV ao Vivo, Filmes &amp; Séries, listas M3U/M3U8 e guia XMLTV EPG.
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -999,7 +999,7 @@ export const IptvHub: React.FC<IptvHubProps> = ({
                       className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/8 px-4 py-2 text-xs font-semibold text-white hover:bg-white/15"
                     >
                       <Tv className="h-4 w-4 text-sky-400" />
-                      Abrir canais-saimo
+                      Abrir Portal de Canais
                     </button>
                     <button
                       type="button"
@@ -1007,7 +1007,7 @@ export const IptvHub: React.FC<IptvHubProps> = ({
                       className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/8 px-4 py-2 text-xs font-semibold text-white hover:bg-white/15"
                     >
                       <Film className="h-4 w-4 text-amber-400" />
-                      Abrir filmes-saimo
+                      Abrir Portal de Filmes
                     </button>
                   </div>
                 </div>
@@ -1021,12 +1021,12 @@ export const IptvHub: React.FC<IptvHubProps> = ({
                 {/* Primary Endpoints Card */}
                 <section className="rounded-2xl border border-white/12 bg-white/[0.04] p-6">
                   <h2 className="font-display text-base font-semibold text-white">
-                    Provedores Saimo &amp; Listas Remotas
+                    Provedores &amp; Listas Remotas
                   </h2>
                   <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
                     <label className="block">
                       <span className="text-xs font-medium text-white/65">
-                        URL Saimo Canais (TV ao Vivo)
+                        URL Catálogo de Canais (TV ao Vivo)
                       </span>
                       <input
                         type="url"
@@ -1037,7 +1037,7 @@ export const IptvHub: React.FC<IptvHubProps> = ({
                     </label>
                     <label className="block">
                       <span className="text-xs font-medium text-white/65">
-                        URL Saimo Filmes (VOD &amp; Séries)
+                        URL Catálogo VOD (Filmes &amp; Séries)
                       </span>
                       <input
                         type="url"
@@ -1054,7 +1054,7 @@ export const IptvHub: React.FC<IptvHubProps> = ({
                         type="url"
                         value={m3uUrl}
                         onChange={(e) => setM3uUrl(e.target.value)}
-                        placeholder="https://canais-saimo.pages.dev/lista.m3u"
+                        placeholder="https://exemplo.com/lista.m3u"
                         className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 font-mono-tabular text-xs text-white placeholder:text-white/30 focus:border-sky-400 focus:outline-none"
                       />
                     </label>
@@ -1066,7 +1066,7 @@ export const IptvHub: React.FC<IptvHubProps> = ({
                         type="url"
                         value={epgUrl}
                         onChange={(e) => setEpgUrl(e.target.value)}
-                        placeholder="https://canais-saimo.pages.dev/epg.xml"
+                        placeholder="https://exemplo.com/epg.xml"
                         className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 font-mono-tabular text-xs text-white placeholder:text-white/30 focus:border-sky-400 focus:outline-none"
                       />
                     </label>

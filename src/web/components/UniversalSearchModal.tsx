@@ -67,7 +67,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar canais Saimo TV, programas no EPG, filmes, séries ou apps…"
+            placeholder="Buscar canais ao vivo, programas no EPG, filmes, séries ou apps…"
             className="flex-1 bg-transparent text-base text-white placeholder:text-white/45 focus:outline-none"
           />
           <button
@@ -125,7 +125,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
             <div>
               <div className="mb-2.5 flex items-center gap-2 text-xs font-medium text-white/55">
                 <Clapperboard className="h-3.5 w-3.5 text-amber-400" />
-                Saimo Filmes &amp; Séries
+                Filmes &amp; Séries
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {matchedMovies.slice(0, 6).map((m) => (

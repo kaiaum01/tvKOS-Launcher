@@ -1,6 +1,6 @@
 {
-  "name": "tvos-launcher-saimo",
-  "version": "0.0.1",
+  "name": "tvos-launcher",
+  "version": "0.0.2",
   "private": true,
   "type": "module",
   "scripts": {

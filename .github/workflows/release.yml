@@ -1,4 +1,4 @@
-name: Auto Build & Publish APK Release (v0.0.1+)
+name: Auto Build & Publish APK Release (v0.0.2+)
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: 'Incremento de versão (inicia em v0.0.1 automaticamente)'
+        description: 'Incremento de versão (v0.0.2+ automático)'
         required: false
         default: 'patch'
         type: choice
@@ -18,9 +18,9 @@ on:
           - major
           - custom
       custom_version:
-        description: 'Versão customizada (ex: 0.0.1) — usada apenas se bump=custom'
+        description: 'Versão customizada (ex: 0.0.2) — usada apenas se bump=custom'
         required: false
-        default: '0.0.1'
+        default: '0.0.2'
         type: string
       channel:
         description: 'Canal de distribuição OTA'
@@ -56,12 +56,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Resolve version automatically (starting at v0.0.1)
+      - name: Resolve version automatically (v0.0.2+)
         id: ver
         shell: bash
         env:
           INPUT_BUMP: ${{ inputs.bump || 'patch' }}
-          INPUT_CUSTOM: ${{ inputs.custom_version || '0.0.1' }}
+          INPUT_CUSTOM: ${{ inputs.custom_version || '0.0.2' }}
           INPUT_CHANNEL: ${{ inputs.channel || 'stable' }}
         run: |
           set -euo pipefail
@@ -72,13 +72,13 @@ jobs:
             VERSION="${TAG#v}"
           else
             BUMP="${INPUT_BUMP:-patch}"
-            CUSTOM="${INPUT_CUSTOM:-0.0.1}"
+            CUSTOM="${INPUT_CUSTOM:-0.0.2}"
             LATEST_TAG=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1 || true)
 
             if [[ "$BUMP" == "custom" ]]; then
               VERSION="${CUSTOM#v}"
             elif [[ -z "$LATEST_TAG" ]]; then
-              VERSION="0.0.1"
+              VERSION="0.0.2"
             else
               BASE="${LATEST_TAG#v}"
               IFS='.' read -r MAJOR MINOR PATCH <<< "${BASE%%-*}"
@@ -187,7 +187,7 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > release.keystore
           echo "RELEASE_KEYSTORE=${PWD}/release.keystore" >> "$GITHUB_ENV"
 
-      - name: Build & Sign tvOS Launcher APK (with Saimo IPTV + Auto OTA)
+      - name: Build & Sign tvOS Launcher APK (Native TV + Hardware Player + Auto OTA)
         id: apk
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -199,11 +199,11 @@ jobs:
         run: |
           chmod +x ./build.sh
           ./build.sh
-          cp build/tvos-home.apk "build/tvos-launcher-saimo-${TAG}.apk"
+          cp build/tvos-home.apk "build/tvos-launcher-${TAG}.apk"
           SHA256=$(sha256sum build/tvos-home.apk | awk '{print $1}')
           SIZE=$(stat -c%s build/tvos-home.apk)
           echo "${SHA256}  tvos-home.apk" > build/SHA256SUMS.txt
-          echo "${SHA256}  tvos-launcher-saimo-${TAG}.apk" >> build/SHA256SUMS.txt
+          echo "${SHA256}  tvos-launcher-${TAG}.apk" >> build/SHA256SUMS.txt
           echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
           echo "size=${SIZE}" >> "$GITHUB_OUTPUT"
 
@@ -224,11 +224,11 @@ jobs:
             else
               LOG=$(git log -n 15 --pretty=format:"- %s (%h)" --no-merges || true)
             fi
-            BODY="${LOG:-"- Release automática ${CURRENT_TAG} com Saimo TV (Canais ao Vivo), Saimo Filmes (VOD) e atualizações OTA nativas via GitHub."}"
+            BODY="${LOG:-"- Release ${CURRENT_TAG}: interface nativa Android TV para TV ao Vivo (EPG + failover multi-fonte), Filmes & Séries (catálogo completo) e player nativo por hardware."}"
           fi
           {
             echo "body<<EOF_CHANGELOG"
-            echo "### tvOS Launcher ${CURRENT_TAG} · Saimo IPTV (APK Android TV)"
+            echo "### tvOS Launcher ${CURRENT_TAG} (APK Android TV)"
             echo ""
             echo "$BODY"
             echo ""
@@ -242,11 +242,11 @@ jobs:
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: "tvOS Launcher ${{ steps.ver.outputs.tag }} · Saimo IPTV"
+          name: "tvOS Launcher ${{ steps.ver.outputs.tag }}"
           body: ${{ steps.notes.outputs.body }}
           prerelease: ${{ steps.ver.outputs.prerelease == 'true' }}
           make_latest: ${{ steps.ver.outputs.prerelease == 'false' && 'true' || 'false' }}
           files: |
             build/tvos-home.apk
-            build/tvos-launcher-saimo-${{ steps.ver.outputs.tag }}.apk
+            build/tvos-launcher-${{ steps.ver.outputs.tag }}.apk
             build/SHA256SUMS.txt

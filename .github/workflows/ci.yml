@@ -77,4 +77,4 @@ jobs:
       - name: Build Debug APK
         run: |
           chmod +x ./build.sh
-          VERSION_NAME="0.0.1-ci" VERSION_CODE="1" ./build.sh
+          VERSION_NAME="0.0.2-ci" VERSION_CODE="2" ./build.sh

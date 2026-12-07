@@ -93,7 +93,7 @@ export const ReleasesHub: React.FC<ReleasesHubProps> = ({
   const [ghCustomVer, setGhCustomVer] = useState('0.0.1');
   const [ghChannel, setGhChannel] = useState<ReleaseChannel>('stable');
   const [ghChangelog, setGhChangelog] = useState(
-    '- Repasse automatizado via GitHub Actions\n- Atualizações no player Saimo IPTV e guia EPG',
+    '- Repasse automatizado via GitHub Actions\n- Interface nativa Android TV para TV ao Vivo, EPG e Filmes & Séries',
   );
   const [ghMandatory, setGhMandatory] = useState(false);
   const [ghRollout, setGhRollout] = useState(100);
@@ -106,9 +106,9 @@ export const ReleasesHub: React.FC<ReleasesHubProps> = ({
   const [versionCode, setVersionCode] = useState('2');
   const [channel, setChannel] = useState<ReleaseChannel>('stable');
   const [status, setStatus] = useState<ReleaseStatus>('published');
-  const [title, setTitle] = useState(`tvOS Launcher v${nextVersions.patch} · Saimo IPTV`);
+  const [title, setTitle] = useState(`tvOS Launcher v${nextVersions.patch}`);
   const [changelog, setChangelog] = useState(
-    '- Melhorias no Saimo TV (EPG e miniaturas)\n- Correções de estabilidade no player HLS',
+    '- Interface nativa Android TV com TV ao Vivo e Guia EPG\n- Player nativo por hardware com troca automática de fonte',
   );
   const [downloadUrl, setDownloadUrl] = useState('');
   const [mandatory, setMandatory] = useState(false);
@@ -120,9 +120,9 @@ export const ReleasesHub: React.FC<ReleasesHubProps> = ({
   useEffect(() => {
     setVersion(nextVersions.patch);
     const parts = nextVersions.patch.split('.').map(Number);
-    const code = Math.max(1, (parts[0] || 0) * 10_000 + (parts[1] || 0) * 100 + (parts[2] || 1));
+    const code = Math.max(2, (parts[0] || 0) * 10_000 + (parts[1] || 0) * 100 + (parts[2] || 2));
     setVersionCode(String(code));
-    setTitle(`tvOS Launcher v${nextVersions.patch} · Saimo IPTV`);
+    setTitle(`tvOS Launcher v${nextVersions.patch}`);
   }, [nextVersions.patch]);
 
   useEffect(() => {
@@ -207,7 +207,7 @@ export const ReleasesHub: React.FC<ReleasesHubProps> = ({
 
   const handleGitHubSync = async () => {
     if (!ghRepo.trim()) {
-      setNotice('Informe o repositório GitHub (ex: usuario/tvos-launcher-saimo) antes de sincronizar.');
+      setNotice('Informe o repositório GitHub (ex: usuario/tvos-launcher) antes de sincronizar.');
       return;
     }
     setGhBusy(true);
@@ -619,28 +619,29 @@ export const ReleasesHub: React.FC<ReleasesHubProps> = ({
                     <p className="text-xs leading-relaxed text-white/75">
                       Cada push na branch <span className="font-mono-tabular text-white">main</span> compila automaticamente o{' '}
                       <span className="font-mono-tabular text-emerald-300">tvos-home.apk</span> com{' '}
-                      <span className="text-white font-medium">Saimo TV</span>,{' '}
-                      <span className="text-white font-medium">Saimo Filmes</span> e{' '}
+                      <span className="text-white font-medium">TV ao Vivo</span>,{' '}
+                      <span className="text-white font-medium">Filmes &amp; Séries</span>,{' '}
+                      <span className="text-white font-medium">Player Nativo</span> e{' '}
                       <span className="text-white font-medium">Auto-Update OTA</span> embutidos, incrementa a versão a partir da{' '}
-                      <span className="font-mono-tabular text-emerald-300">v0.0.1</span> e publica direto no GitHub Releases — sem precisar configurar secrets, tokens ou webhooks.
+                      <span className="font-mono-tabular text-emerald-300">v0.0.2</span> e publica direto no GitHub Releases.
                     </p>
 
                     <div className="rounded-xl border border-white/10 bg-black/35 p-3 text-[11px] text-white/70 space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <span>Canais ao Vivo no APK</span>
-                        <span className="font-mono-tabular text-sky-300">canais-saimo.pages.dev</span>
+                        <span>TV ao Vivo + Guia EPG</span>
+                        <span className="font-mono-tabular text-sky-300">Nativo Android TV</span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span>Filmes &amp; Séries no APK</span>
-                        <span className="font-mono-tabular text-rose-300">filmes-saimo.pages.dev</span>
+                        <span>Filmes &amp; Séries VOD</span>
+                        <span className="font-mono-tabular text-rose-300">Catálogo + Episódios</span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span>OTA nativo no Android TV</span>
-                        <span className="font-mono-tabular text-emerald-300">Auto (GITHUB_REPOSITORY)</span>
+                        <span>Player por Hardware</span>
+                        <span className="font-mono-tabular text-emerald-300">MediaPlayer + Failover</span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span>Assinatura consistente</span>
-                        <span className="font-mono-tabular text-emerald-300">Cache automático (v0.0.1+)</span>
+                        <span>OTA &amp; Assinatura</span>
+                        <span className="font-mono-tabular text-emerald-300">Auto (GitHub Releases)</span>
                       </div>
                     </div>
 

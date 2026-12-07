@@ -139,7 +139,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
             hls.recoverMediaError();
           } else {
             setLoading(false);
-            setErrorMsg('Sinal temporariamente indisponível. Tente recarregar ou abrir no Portal Web Saimo.');
+            setErrorMsg('Sinal temporariamente indisponível. Tente recarregar ou alternar a fonte de reprodução.');
           }
         }
       });
@@ -281,7 +281,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
         <div className="relative h-full w-full bg-slate-950 pt-16">
           <iframe
             src={portalUrl}
-            title="Portal Web Saimo"
+            title="Portal Web"
             className="h-full w-full border-0"
             allow="autoplay; fullscreen; encrypted-media"
             allowFullScreen
@@ -337,7 +337,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                   className="flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20"
                 >
                   <ExternalLink className="h-4 w-4" />
-                  Abrir Portal Saimo
+                  Abrir Portal Web
                 </button>
               )}
             </div>
@@ -416,7 +416,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
               }`}
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              {portalEmbed ? 'Voltar ao Player Nativo' : 'Portal Web Saimo'}
+              {portalEmbed ? 'Voltar ao Player Nativo' : 'Portal Web'}
             </button>
           )}
           <button
@@ -636,7 +636,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
         <aside className="liquid-glass-panel absolute bottom-4 right-4 top-20 z-30 flex w-80 md:w-96 flex-col overflow-hidden rounded-2xl">
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
             <h3 className="font-display text-sm font-semibold text-white">
-              Zapping Rápido · Saimo TV
+              Zapping Rápido · TV ao Vivo
             </h3>
             <button
               type="button"

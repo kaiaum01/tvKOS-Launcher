@@ -23,7 +23,7 @@ rm -rf build && mkdir -p build/gen build/classes build/dex
 "$BT/aapt2" compile --dir res -o build/res.zip
 "$BT/aapt2" link -o build/linked.apk -I "$JAR" --manifest AndroidManifest.xml \
     -A assets --java build/gen --min-sdk-version 23 --target-sdk-version 34 \
-    --version-code "${VERSION_CODE:-1}" --version-name "${VERSION_NAME:-0.0.1}" build/res.zip
+    --version-code "${VERSION_CODE:-2}" --version-name "${VERSION_NAME:-0.0.2}" build/res.zip
 
 find res -type f -name 'provider_*' | while read -r f; do
     base="$(basename "$f")"
@@ -43,8 +43,8 @@ fi
 if ! printf '%s' "$DETECTED_REPO" | grep -qE '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$'; then
     DETECTED_REPO="tvKOS-Launcher/tvKOS-Launcher"
 fi
-BUILD_VER_NAME="${VERSION_NAME:-0.0.1}"
-BUILD_VER_CODE="${VERSION_CODE:-1}"
+BUILD_VER_NAME="${VERSION_NAME:-0.0.2}"
+BUILD_VER_CODE="${VERSION_CODE:-2}"
 
 mkdir -p build/gen/com/techgenius/tvoslauncher
 cat > build/gen/com/techgenius/tvoslauncher/BuildRepoConfig.java <<EOF
@@ -55,8 +55,8 @@ public final class BuildRepoConfig {
     public static final String GITHUB_REPO = "${DETECTED_REPO}";
     public static final String VERSION_NAME = "${BUILD_VER_NAME}";
     public static final int VERSION_CODE = ${BUILD_VER_CODE};
-    public static final String SAIMO_CHANNELS_URL = "https://canais-saimo.pages.dev/";
-    public static final String SAIMO_MOVIES_URL = "https://filmes-saimo.pages.dev/";
+    public static final String LIVE_DATA_BASE_URL = "https://canais-saimo.pages.dev/";
+    public static final String VOD_DATA_BASE_URL = "https://filmes-saimo.pages.dev/";
 }
 EOF
 echo "Embedded OTA repo in APK: ${DETECTED_REPO} (v${BUILD_VER_NAME}, code ${BUILD_VER_CODE})"

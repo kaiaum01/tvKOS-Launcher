@@ -233,7 +233,7 @@ export function App() {
       } else if (app.action === 'present') {
         setModal({ kind: 'presentation' });
       } else if (app.action === 'external') {
-        showToast(`${app.name} — disponível na Android TV ou via Saimo TV integrado.`);
+        showToast(`${app.name} — disponível na Android TV ou via TV ao Vivo integrado.`);
       }
     },
     [settings.uiSounds, showToast],
@@ -356,7 +356,7 @@ export function App() {
                     <div className="mb-3 flex items-center justify-between px-1">
                       <div className="flex items-center gap-2 text-xs font-semibold text-white">
                         <Tv className="h-4 w-4 text-sky-400" />
-                        <span>Saimo TV · Agora no Ar</span>
+                        <span>TV ao Vivo · Agora no Ar</span>
                         <span className="text-white/45 font-normal">·</span>
                         <span className="text-white/65 font-normal">
                           Guia EPG ao vivo &amp; miniaturas
@@ -452,10 +452,10 @@ export function App() {
                     <div className="mb-3 flex items-center justify-between px-1">
                       <div className="flex items-center gap-2 text-xs font-semibold text-white">
                         <Clapperboard className="h-4 w-4 text-amber-400" />
-                        <span>Saimo Filmes &amp; Séries</span>
+                        <span>Filmes &amp; Séries</span>
                         <span className="text-white/45 font-normal">·</span>
                         <span className="text-white/65 font-normal">
-                          filmes-saimo.pages.dev integrado
+                          Catálogo VOD integrado
                         </span>
                       </div>
                       <div className="flex items-center gap-2">

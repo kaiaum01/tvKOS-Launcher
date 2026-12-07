@@ -79,7 +79,7 @@ export const ControlPanelOverlay: React.FC<ControlPanelOverlayProps> = ({
             <div className="min-w-0">
               <div className="truncate text-sm font-semibold">Wi-Fi</div>
               <div className={`truncate text-xs ${wifiOn ? 'text-slate-600' : 'text-white/55'}`}>
-                {wifiOn ? 'Saimo-5G' : 'Desligado'}
+                {wifiOn ? 'Wi-Fi 5G' : 'Desligado'}
               </div>
             </div>
           </button>
@@ -197,7 +197,7 @@ export const ControlPanelOverlay: React.FC<ControlPanelOverlayProps> = ({
               onClose();
               onOpenIptv();
             }}
-            title="Saimo IPTV"
+            title="TV ao Vivo"
             className="liquid-tile flex h-[74px] flex-col items-center justify-center gap-1 rounded-2xl text-white"
           >
             <Tv className="h-5 w-5 text-sky-400" />

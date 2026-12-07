@@ -35,7 +35,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const navItems: { id: SettingsSection; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'appearance', label: 'Aparência e cenas', icon: ImageIcon },
-    { id: 'iptv', label: 'Saimo IPTV & EPG', icon: Tv },
+    { id: 'iptv', label: 'TV ao Vivo & EPG', icon: Tv },
     { id: 'updates', label: 'Releases e atualizações', icon: Rocket },
     { id: 'weather', label: 'Clima e localização', icon: CloudSun },
     { id: 'profile', label: 'Perfil e idioma', icon: User },
@@ -334,10 +334,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           {section === 'iptv' && (
             <div className="space-y-5">
-              <h2 className="font-display text-2xl font-bold">Saimo IPTV &amp; EPG</h2>
+              <h2 className="font-display text-2xl font-bold">TV ao Vivo &amp; EPG</h2>
               <p className="text-sm text-white/65">
-                Os portais <span className="font-mono-tabular text-white">canais-saimo.pages.dev</span> e{' '}
-                <span className="font-mono-tabular text-white">filmes-saimo.pages.dev</span> estão integrados nativamente ao launcher com player HLS, miniaturas 16:9 e grade EPG.
+                Os catálogos de TV ao Vivo e Filmes &amp; Séries estão integrados nativamente ao launcher com player nativo, miniaturas 16:9 e grade EPG ao vivo.
               </p>
               <button
                 type="button"
@@ -468,7 +467,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
                 <div className="flex justify-between">
                   <span>Motor de IPTV</span>
-                  <span className="text-white">Saimo TV + HLS.js + Guia EPG Nativo</span>
+                  <span className="text-white">Player Nativo + HLS.js + Guia EPG</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Distribuição OTA</span>
