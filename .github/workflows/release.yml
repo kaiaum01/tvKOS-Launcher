@@ -63,14 +63,18 @@ jobs:
       - name: Resolve version (starting at v0.0.1)
         id: ver
         shell: bash
+        env:
+          INPUT_BUMP: ${{ inputs.bump || 'patch' }}
+          INPUT_CUSTOM: ${{ inputs.custom_version || '0.0.1' }}
+          INPUT_CHANNEL: ${{ inputs.channel || 'stable' }}
         run: |
           set -euo pipefail
           if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
             TAG="${GITHUB_REF_NAME}"
             VERSION="${TAG#v}"
           else
-            BUMP="${{ inputs.bump || 'patch' }}"
-            CUSTOM="${{ inputs.custom_version || '0.0.1' }}"
+            BUMP="${INPUT_BUMP:-patch}"
+            CUSTOM="${INPUT_CUSTOM:-0.0.1}"
             LATEST_TAG=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1 || true)
 
             if [[ "$BUMP" == "custom" ]]; then
@@ -93,7 +97,7 @@ jobs:
               VERSION="${MAJOR}.${MINOR}.${PATCH}"
             fi
 
-            CHANNEL="${{ inputs.channel || 'stable' }}"
+            CHANNEL="${INPUT_CHANNEL:-stable}"
             if [[ "$CHANNEL" != "stable" && "$VERSION" != *-* ]]; then
               TAG="v${VERSION}-${CHANNEL}.${GITHUB_RUN_NUMBER}"
               VERSION="${VERSION}-${CHANNEL}.${GITHUB_RUN_NUMBER}"
@@ -108,20 +112,29 @@ jobs:
           VERSION_CODE=$(( ${MAJ:-0} * 10000 + ${MIN:-0} * 100 + ${PAT:-1} ))
           if (( VERSION_CODE < 1 )); then VERSION_CODE=1; fi
 
+          PRERELEASE="false"
+          if [[ "$TAG" == *-* ]]; then
+            PRERELEASE="true"
+          fi
+
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
-          echo "Resolved release: ${TAG} (versionCode=${VERSION_CODE})"
+          echo "prerelease=${PRERELEASE}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release: ${TAG} (versionCode=${VERSION_CODE}, prerelease=${PRERELEASE})"
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
 
       - name: Verify & Build Web Platform
         run: |
-          npm ci
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
           npm run lint
           npm run build
 
@@ -136,18 +149,22 @@ jobs:
 
       - name: Install Android SDK components
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
+          (yes || true) | sdkmanager --licenses >/dev/null 2>&1 || true
           sdkmanager "build-tools;34.0.0" "platforms;android-34"
 
       - name: Decode Release Keystore (if configured)
         if: ${{ secrets.RELEASE_KEYSTORE_B64 != '' }}
         shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
         run: |
-          echo "${{ secrets.RELEASE_KEYSTORE_B64 }}" | base64 --decode > release.keystore
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > release.keystore
           echo "RELEASE_KEYSTORE=${PWD}/release.keystore" >> "$GITHUB_ENV"
 
       - name: Build & Sign tvOS Launcher APK
+        id: apk
         env:
+          TAG: ${{ steps.ver.outputs.tag }}
           VERSION_NAME: ${{ steps.ver.outputs.version }}
           VERSION_CODE: ${{ steps.ver.outputs.version_code }}
           RELEASE_KEYSTORE_PASS: ${{ secrets.RELEASE_KEYSTORE_PASS }}
@@ -155,24 +172,25 @@ jobs:
         run: |
           chmod +x ./build.sh
           ./build.sh
-          cp build/tvos-home.apk "build/tvos-launcher-saimo-${{ steps.ver.outputs.tag }}.apk"
+          cp build/tvos-home.apk "build/tvos-launcher-saimo-${TAG}.apk"
           SHA256=$(sha256sum build/tvos-home.apk | awk '{print $1}')
           SIZE=$(stat -c%s build/tvos-home.apk)
           echo "${SHA256}  tvos-home.apk" > build/SHA256SUMS.txt
-          echo "${SHA256}  tvos-launcher-saimo-${{ steps.ver.outputs.tag }}.apk" >> build/SHA256SUMS.txt
+          echo "${SHA256}  tvos-launcher-saimo-${TAG}.apk" >> build/SHA256SUMS.txt
           echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
           echo "size=${SIZE}" >> "$GITHUB_OUTPUT"
-        id: apk
 
       - name: Build Changelog Notes
         id: notes
         shell: bash
+        env:
+          CUSTOM_NOTES: ${{ inputs.changelog }}
+          CURRENT_TAG: ${{ steps.ver.outputs.tag }}
         run: |
-          CUSTOM_NOTES="${{ inputs.changelog }}"
-          if [[ -n "$CUSTOM_NOTES" ]]; then
+          if [[ -n "${CUSTOM_NOTES:-}" ]]; then
             BODY="$CUSTOM_NOTES"
           else
-            PREV_TAG=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -v "^${{ steps.ver.outputs.tag }}$" | head -n 1 || true)
+            PREV_TAG=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -v "^${CURRENT_TAG}$" | head -n 1 || true)
             if [[ -n "$PREV_TAG" ]]; then
               LOG=$(git log "${PREV_TAG}..HEAD" --pretty=format:"- %s (%h)" --no-merges | head -n 25 || true)
             else
@@ -193,7 +211,7 @@ jobs:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: "tvOS Launcher ${{ steps.ver.outputs.tag }} · Saimo IPTV"
           body: ${{ steps.notes.outputs.body }}
-          prerelease: ${{ (inputs.channel || 'stable') != 'stable' }}
+          prerelease: ${{ steps.ver.outputs.prerelease == 'true' }}
           files: |
             build/tvos-home.apk
             build/tvos-launcher-saimo-${{ steps.ver.outputs.tag }}.apk

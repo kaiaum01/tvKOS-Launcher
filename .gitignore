@@ -13,4 +13,8 @@ xda.md
 reddit.md
 release_notes_*.md
 tvOS-Launcher-*.apk
-
+node_modules/
+dist/
+data/
+uploads/
+.env

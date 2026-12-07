@@ -16,11 +16,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
 
       - name: Lint & Build Web Launcher
         run: |
-          npm ci
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
           npm run lint
           npm run build
 
@@ -33,7 +36,7 @@ jobs:
 
       - name: Build Debug APK
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
+          (yes || true) | sdkmanager --licenses >/dev/null 2>&1 || true
           sdkmanager "build-tools;34.0.0" "platforms;android-34"
           chmod +x ./build.sh
           VERSION_NAME="0.0.1-ci" VERSION_CODE="1" ./build.sh
